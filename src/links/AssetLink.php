@@ -33,25 +33,8 @@ class AssetLink extends ElementLinkType
         return $asset->title ?: $asset->filename;
     }
 
-    public function renderInputHtml(Link $link, array $context): string
+    public static function jsClass(): ?string
     {
-        $element = ($link->type === 'asset') ? $this->getElement($link) : null;
-        $elements = $element ? [$element] : [];
-        $sources = $context['sources'] ?? null;
-
-        $config = [
-            'name' => $context['name'] . '[elements][asset]',
-            'elements' => $elements,
-            'elementType' => Asset::class,
-            'limit' => 1,
-            'viewMode' => 'list',
-            'jsClass' => 'Craft.AssetSelectInput',
-        ];
-
-        if (!empty($sources) && $sources !== ['*'] && $sources !== '*') {
-            $config['sources'] = $sources;
-        }
-
-        return Craft::$app->getView()->renderTemplate('_includes/forms/elementSelect', $config);
+        return 'Craft.AssetSelectInput';
     }
 }

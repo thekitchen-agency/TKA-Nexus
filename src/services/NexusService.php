@@ -129,7 +129,25 @@ class NexusService extends Component
             $link->value = is_array($val) ? null : ($val !== null ? (string) $val : null);
         }
 
-        $link->siteId = isset($data['siteId']) ? (int) $data['siteId'] : ($element ? (int) $element->siteId : null);
+        $siteId = isset($data['siteId']) && $data['siteId'] !== '' && $data['siteId'] !== null ? (int) $data['siteId'] : null;
+        if ($siteId) {
+            $link->siteId = $siteId;
+        } elseif ($link->elementId) {
+            $linkType = $link->getLinkType();
+            if ($linkType instanceof ElementLinkType) {
+                $elementType = $linkType::elementType();
+                $target = null;
+                if ($element && $element->siteId) {
+                    $target = $elementType::find()->id($link->elementId)->siteId($element->siteId)->anyStatus()->one();
+                }
+                if (!$target) {
+                    $target = $elementType::find()->id($link->elementId)->siteId('*')->anyStatus()->one();
+                }
+                if ($target) {
+                    $link->siteId = (int) $target->siteId;
+                }
+            }
+        }
         $link->customText = isset($data['customText']) && is_string($data['customText']) ? $data['customText'] : (isset($data['text']) && is_string($data['text']) ? $data['text'] : null);
         $link->title = isset($data['title']) && is_string($data['title']) ? $data['title'] : null;
         $link->target = isset($data['target']) && is_string($data['target']) ? $data['target'] : null;

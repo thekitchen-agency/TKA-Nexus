@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## 1.2.0 - 2026-10-06
+
+### Added
+- **Multi-Site Element Selection:** Enabled Craft's site switcher menu (`showSiteMenu`) in the element selection modal for localized element types (Entries, Categories).
+- **Cross-Site Resolution:** Added persistent target element `siteId` tracking via JavaScript element selection listeners.
+- **Cross-Site Fallback:** Added resilient cross-site fallback queries in `ElementLinkType::getElement()` ensuring selected elements resolve even across site configurations.
+- **CP Destination Preview:** Added visual badge indicating the target site name when linking to an element in another site.
+
 ## 1.1.1 - 2026-09-15
 
 ### Fixed

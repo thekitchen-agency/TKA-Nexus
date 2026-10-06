@@ -2,6 +2,7 @@
 
 <div class="nexus-field-container" id="{{ name }}-container">
   <input type="hidden" class="nexus-type-value" name="{{ name }}[type]" value="{{ currentType }}">
+  <input type="hidden" class="nexus-site-value" name="{{ name }}[siteId]" value="{{ link.siteId }}">
 
   <div class="nexus-header">
     <div class="nexus-type-tabs">
@@ -31,7 +32,7 @@
     <div class="nexus-type-panels">
       {% for typeKey, typeObj in availableTypes %}
         <div class="nexus-type-content" data-type="{{ typeKey }}" style="display: {{ typeKey == currentType ? 'block' : 'none' }};">
-          {{ typeObj.renderInputHtml(link, { name: name, sources: field.allowedSources })|raw }}
+          {{ typeObj.renderInputHtml(link, { name: name, sources: field.allowedSources, element: element })|raw }}
         </div>
       {% endfor %}
     </div>
@@ -66,6 +67,15 @@
           <span class="badge" style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600;">
             Target: {{ targetElement.status|capitalize }}
           </span>
+        {% endif %}
+        {% if targetElement and craft.app.isMultiSite and targetElement.siteId is defined %}
+          {% set targetSite = craft.app.sites.getSiteById(targetElement.siteId) %}
+          {% set currentCpSite = craft.app.sites.currentSite %}
+          {% if targetSite and targetSite.id != currentCpSite.id %}
+            <span class="badge" style="background:#ede9fe; color:#6b21a8; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600;">
+              Site: {{ targetSite.name }}
+            </span>
+          {% endif %}
         {% endif %}
       </div>
     {% endif %}
