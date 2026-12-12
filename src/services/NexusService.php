@@ -150,7 +150,8 @@ class NexusService extends Component
         }
         $link->customText = isset($data['customText']) && is_string($data['customText']) ? $data['customText'] : (isset($data['text']) && is_string($data['text']) ? $data['text'] : null);
         $link->title = isset($data['title']) && is_string($data['title']) ? $data['title'] : null;
-        $link->target = isset($data['target']) && is_string($data['target']) ? $data['target'] : null;
+        $rawTarget = isset($data['target']) && is_string($data['target']) ? $data['target'] : null;
+        $link->target = in_array($rawTarget, ['_self', '_blank', '_parent', '_top'], true) ? $rawTarget : null;
         $link->style = isset($data['style']) && is_string($data['style']) ? $data['style'] : null;
         $link->icon = isset($data['icon']) && is_string($data['icon']) ? $data['icon'] : null;
         $link->anchor = isset($data['anchor']) && is_string($data['anchor']) ? $data['anchor'] : null;
@@ -162,9 +163,30 @@ class NexusService extends Component
         $link->relNofollow = !empty($data['relNofollow']);
         $link->relSponsored = !empty($data['relSponsored']);
         $link->relUgc = !empty($data['relUgc']);
-        $link->customAttributes = isset($data['customAttributes']) && is_array($data['customAttributes']) ? $data['customAttributes'] : [];
+        $link->customAttributes = $this->sanitizeCustomAttributes($data['customAttributes'] ?? []);
 
         return $link;
+    }
+
+    private function sanitizeCustomAttributes(mixed $attributes): array
+    {
+        if (!is_array($attributes)) {
+            return [];
+        }
+
+        $sanitized = [];
+        foreach ($attributes as $key => $val) {
+            if (!is_string($key) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_:-]*$/', $key)) {
+                continue;
+            }
+            $lower = strtolower($key);
+            if (str_starts_with($lower, 'on') || in_array($lower, ['href', 'formaction', 'src', 'srcdoc'], true)) {
+                continue;
+            }
+            $sanitized[$key] = $val;
+        }
+
+        return $sanitized;
     }
 
     /**

@@ -70,7 +70,7 @@ class LinksController extends Controller
             'timeout' => 3.0,
             'connect_timeout' => 2.0,
             'http_errors' => false,
-            'verify' => false,
+            'verify' => true,
             'headers' => [
                 'User-Agent' => 'TKA-Nexus-Link-Checker/1.1 (Craft CMS)',
             ],

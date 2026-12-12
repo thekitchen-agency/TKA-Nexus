@@ -24,6 +24,11 @@ class UrlLink extends BaseLinkType
             return null;
         }
 
+        $normalized = preg_replace('/[\x00-\x20]+/', '', $url);
+        if (preg_match('/^(?:javascript|vbscript|data):/i', $normalized)) {
+            return null;
+        }
+
         // Handle relative URLs vs absolute URLs
         if (!preg_match('~^(?:f|ht)tps?://~i', $url) && !str_starts_with($url, '/') && !str_starts_with($url, '#') && !str_starts_with($url, '//')) {
             $url = 'https://' . $url;

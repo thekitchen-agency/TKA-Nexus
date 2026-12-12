@@ -34,6 +34,9 @@ class Link extends Model implements \JsonSerializable, \Stringable
     public bool $relUgc = false;
     public ?array $customAttributes = [];
 
+    private const ALLOWED_TARGETS = ['_self', '_blank', '_parent', '_top'];
+    private const BLOCKED_ATTRIBUTE_NAMES = ['href', 'formaction', 'src', 'srcdoc'];
+
     protected ?LinkTypeInterface $_linkType = null;
     protected ?ElementInterface $_element = null;
     protected bool $_elementLoaded = false;
@@ -42,6 +45,7 @@ class Link extends Model implements \JsonSerializable, \Stringable
     {
         return [
             [['type', 'value', 'customText', 'title', 'target', 'style', 'icon', 'anchor', 'subject', 'body', 'message', 'ariaLabel'], 'string'],
+            [['target'], 'in', 'range' => self::ALLOWED_TARGETS, 'skipOnEmpty' => true],
             [['elementId', 'siteId'], 'integer'],
             [['relNofollow', 'relSponsored', 'relUgc'], 'boolean'],
             [['utmParams', 'customAttributes'], 'safe'],
@@ -196,13 +200,31 @@ class Link extends Model implements \JsonSerializable, \Stringable
     }
 
     /**
+     * Resolve the effective link target, defaulting external links and assets to `_blank`.
+     */
+    public function getEffectiveTarget(?string $overrideTarget = null): ?string
+    {
+        $candidate = $overrideTarget !== null && $overrideTarget !== '' ? $overrideTarget : $this->target;
+        if ($candidate !== null && $candidate !== '') {
+            return in_array($candidate, self::ALLOWED_TARGETS, true) ? $candidate : null;
+        }
+
+        if ($this->getIsExternal() || $this->getIsAsset()) {
+            return '_blank';
+        }
+
+        return null;
+    }
+
+    /**
      * Compute the compiled rel attribute based on target and SEO flags.
      */
-    public function getRel(): ?string
+    public function getRel(?string $target = null): ?string
     {
         $parts = [];
+        $effectiveTarget = $this->getEffectiveTarget($target);
 
-        if ($this->target === '_blank') {
+        if ($effectiveTarget === '_blank') {
             $parts[] = 'noopener';
             $parts[] = 'noreferrer';
         }
@@ -253,7 +275,7 @@ class Link extends Model implements \JsonSerializable, \Stringable
 
     public function render(array $attributes = []): Markup
     {
-        $url = $this->getUrl();
+        $url = $this->sanitizeUrl($this->getUrl());
         if (!$url) {
             return Template::raw('');
         }
@@ -278,16 +300,24 @@ class Link extends Model implements \JsonSerializable, \Stringable
             'href' => $url,
         ];
 
-        // Handle target
-        $target = $attributes['target'] ?? $this->target;
+        // Handle target (defaults to _blank for external links and assets when unset)
+        $overrideTarget = isset($attributes['target']) && is_string($attributes['target']) ? $attributes['target'] : null;
+        $target = $this->getEffectiveTarget($overrideTarget);
         if ($target) {
             $defaultAttributes['target'] = $target;
         }
 
-        // Handle rel
-        $rel = $attributes['rel'] ?? $this->getRel();
+        // Handle rel (always enforce noopener noreferrer when target is _blank)
+        $rel = $attributes['rel'] ?? $this->getRel($target);
+        if ($rel && $target === '_blank') {
+            $relParts = preg_split('/\s+/', trim((string) $rel), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $rel = implode(' ', array_unique(array_merge(['noopener', 'noreferrer'], $relParts)));
+        }
         if ($rel) {
             $defaultAttributes['rel'] = $rel;
+            if (isset($attributes['rel'])) {
+                $attributes['rel'] = $rel;
+            }
         }
 
         // Handle download attribute
@@ -315,12 +345,16 @@ class Link extends Model implements \JsonSerializable, \Stringable
             $defaultAttributes['aria-label'] = $this->ariaLabel;
         }
 
-        // Merge custom attributes
+        // Merge custom attributes (filter out unsafe event handlers and URI attributes)
         if (!empty($this->customAttributes) && is_array($this->customAttributes)) {
             foreach ($this->customAttributes as $key => $val) {
-                if ($val !== null && $val !== '') {
-                    $defaultAttributes[$key] = $val;
+                if ($val === null || $val === '' || !is_string($key)) {
+                    continue;
                 }
+                if (!$this->isSafeAttributeName($key)) {
+                    continue;
+                }
+                $defaultAttributes[$key] = $val;
             }
         }
 
@@ -329,6 +363,34 @@ class Link extends Model implements \JsonSerializable, \Stringable
         // Render HTML tag
         $html = Html::tag('a', Html::encode($text), $finalAttributes);
         return Template::raw($html);
+    }
+
+    private function sanitizeUrl(?string $url): ?string
+    {
+        if ($url === null || $url === '') {
+            return null;
+        }
+
+        $normalized = preg_replace('/[\x00-\x20]+/', '', $url);
+        if (preg_match('/^(?:javascript|vbscript|data):/i', $normalized)) {
+            return null;
+        }
+
+        return $url;
+    }
+
+    private function isSafeAttributeName(string $name): bool
+    {
+        if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_:-]*$/', $name)) {
+            return false;
+        }
+
+        $lower = strtolower($name);
+        if (str_starts_with($lower, 'on') || in_array($lower, self::BLOCKED_ATTRIBUTE_NAMES, true)) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

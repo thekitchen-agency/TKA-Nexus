@@ -149,10 +149,18 @@ class NexusField extends Field
         if ($this->id && $element->id) {
             $db = Craft::$app->getDb();
             
-            // Delete old relations for this field & source element
+            // Delete old relations for this field, source element, and site
             $db->createCommand()->delete(\craft\db\Table::RELATIONS, [
-                'fieldId' => $this->id,
-                'sourceId' => $element->id,
+                'and',
+                [
+                    'fieldId' => $this->id,
+                    'sourceId' => $element->id,
+                ],
+                [
+                    'or',
+                    ['sourceSiteId' => $element->siteId],
+                    ['sourceSiteId' => null],
+                ],
             ])->execute();
 
             if (!empty($targetIds)) {

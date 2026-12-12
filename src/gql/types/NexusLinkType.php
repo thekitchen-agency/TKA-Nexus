@@ -61,6 +61,9 @@ class NexusLinkType extends ObjectType
                         'name' => 'target',
                         'type' => Type::string(),
                         'description' => 'Target window (_blank, _self, etc.)',
+                        'resolve' => function(Link $source) {
+                            return $source->getEffectiveTarget();
+                        },
                     ],
                     'rel' => [
                         'name' => 'rel',
@@ -151,7 +154,11 @@ class NexusLinkType extends ObjectType
                         'type' => ElementInterfaceGql::getType(),
                         'description' => 'Target element (Entry, Asset, Category, User)',
                         'resolve' => function(Link $source) {
-                            return $source->getElement();
+                            $element = $source->getElement();
+                            if ($element && $element->getStatus() !== \craft\base\Element::STATUS_ENABLED) {
+                                return null;
+                            }
+                            return $element;
                         },
                     ],
                 ];

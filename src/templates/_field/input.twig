@@ -37,16 +37,39 @@
       {% endfor %}
     </div>
 
-    <!-- Link Text Input -->
-    {% if field.allowCustomText %}
-      <div class="nexus-text-row">
-        {{ forms.textField({
-          label: "Link Text"|t('tka-nexus'),
-          instructions: "Optional override. Defaults to target element title or file name."|t('tka-nexus'),
-          name: name ~ '[customText]',
-          value: link.customText,
-          placeholder: link.text ?: "e.g. Discover More",
-        }) }}
+    <!-- Link Text & Target Row -->
+    {% if field.allowCustomText or field.allowTarget %}
+      {% set defaultBlankTypes = ['asset', 'url', 'whatsapp'] %}
+      {% set resolvedDefaultTarget = field.defaultTarget ?: ((currentType in defaultBlankTypes or link.isExternal or link.isAsset) ? '_blank' : '_self') %}
+      {% set effectiveSelectedTarget = link.target ?: resolvedDefaultTarget %}
+      <div class="nexus-primary-row">
+        {% if field.allowCustomText %}
+          <div class="nexus-text-row">
+            {{ forms.textField({
+              label: "Link Text"|t('tka-nexus'),
+              instructions: "Optional override. Defaults to target element title or file name."|t('tka-nexus'),
+              name: name ~ '[customText]',
+              value: link.customText,
+              placeholder: link.text ?: "e.g. Discover More",
+            }) }}
+          </div>
+        {% endif %}
+
+        {% if field.allowTarget %}
+          <div class="nexus-target-col nexus-col">
+            <label class="nexus-label" for="{{ name }}-target">{{ "Target"|t('tka-nexus') }}</label>
+            <div class="select">
+              <select id="{{ name }}-target"
+                      class="nexus-target-select"
+                      name="{{ name }}[target]"
+                      data-default-target="{{ field.defaultTarget ?: '' }}"
+                      data-has-saved-target="{{ link.target ? '1' : '0' }}">
+                <option value="_self" {% if effectiveSelectedTarget == '_self' %}selected{% endif %}>{{ "Same Tab (_self)"|t('tka-nexus') }}</option>
+                <option value="_blank" {% if effectiveSelectedTarget == '_blank' %}selected{% endif %}>{{ "New Tab (_blank)"|t('tka-nexus') }}</option>
+              </select>
+            </div>
+          </div>
+        {% endif %}
       </div>
     {% endif %}
 
@@ -84,18 +107,6 @@
     <div class="nexus-details-panel is-hidden">
       <!-- General Link Properties Grid -->
       <div class="nexus-grid-top">
-        {% if field.allowTarget %}
-          <div class="nexus-col">
-            <label class="nexus-label">{{ "Target"|t('tka-nexus') }}</label>
-            <div class="select">
-              <select name="{{ name }}[target]">
-                <option value="_self" {% if (link.target ?: field.defaultTarget) == '_self' %}selected{% endif %}>{{ "Same Tab (_self)"|t('tka-nexus') }}</option>
-                <option value="_blank" {% if (link.target ?: field.defaultTarget) == '_blank' %}selected{% endif %}>{{ "New Tab (_blank)"|t('tka-nexus') }}</option>
-              </select>
-            </div>
-          </div>
-        {% endif %}
-
         {% if field.allowStyle and styles|length %}
           <div class="nexus-col">
             <label class="nexus-label">{{ "Button / CTA Style"|t('tka-nexus') }}</label>

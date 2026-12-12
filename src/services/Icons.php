@@ -36,10 +36,16 @@ class Icons extends Component
         $svg = $this->_builtInIcons[$name] ?? null;
 
         if (!$svg) {
-            // Check project @webroot/icons or custom folder
-            $customPath = Craft::getAlias('@webroot/icons/' . $name . '.svg', false);
-            if ($customPath && file_exists($customPath)) {
-                $svg = file_get_contents($customPath);
+            // Check project @webroot/icons or custom folder (strictly validate icon name to prevent path traversal)
+            if (preg_match('/^[a-zA-Z0-9_-]+$/', $name)) {
+                $iconsDir = Craft::getAlias('@webroot/icons', false);
+                if ($iconsDir) {
+                    $realIconsDir = realpath($iconsDir);
+                    $customPath = $realIconsDir ? realpath($realIconsDir . DIRECTORY_SEPARATOR . $name . '.svg') : false;
+                    if ($realIconsDir && $customPath && str_starts_with($customPath, $realIconsDir . DIRECTORY_SEPARATOR) && is_file($customPath)) {
+                        $svg = file_get_contents($customPath);
+                    }
+                }
             }
         }
 
@@ -48,7 +54,8 @@ class Icons extends Component
         }
 
         if (!empty($options['class'])) {
-            $svg = preg_replace('/<svg /', '<svg class="' . htmlspecialchars($options['class'], ENT_QUOTES) . '" ', $svg, 1);
+            $classAttr = 'class="' . htmlspecialchars((string) $options['class'], ENT_QUOTES, 'UTF-8') . '" ';
+            $svg = preg_replace_callback('/<svg\s/', static fn() => '<svg ' . $classAttr, $svg, 1);
         }
 
         return $svg;

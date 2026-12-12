@@ -19,7 +19,7 @@ class EmailLink extends BaseLinkType
             return null;
         }
 
-        $email = trim((string) $link->value);
+        $email = trim(str_replace(["\r", "\n", "\0"], '', (string) $link->value));
         if ($email === '') {
             return null;
         }

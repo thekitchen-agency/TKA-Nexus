@@ -12,6 +12,15 @@
     const iconHidden = container.querySelector('.nexus-icon-value');
     const clearIconBtn = container.querySelector('.nexus-clear-icon-btn');
     const iconNameDisplay = container.querySelector('.nexus-icon-name-display');
+    const targetSelect = container.querySelector('.nexus-target-select');
+    const blankDefaultTypes = new Set(['asset', 'url', 'whatsapp']);
+    let targetManuallyChanged = targetSelect ? targetSelect.dataset.hasSavedTarget === '1' : false;
+
+    if (targetSelect) {
+      targetSelect.addEventListener('change', () => {
+        targetManuallyChanged = true;
+      });
+    }
 
     // Type tab switching
     typeTabs.forEach(tab => {
@@ -26,6 +35,15 @@
 
         if (typeHidden) {
           typeHidden.value = selectedType;
+        }
+
+        if (targetSelect && !targetManuallyChanged) {
+          const configuredDefault = targetSelect.dataset.defaultTarget || '';
+          if (configuredDefault) {
+            targetSelect.value = configuredDefault;
+          } else {
+            targetSelect.value = blankDefaultTypes.has(selectedType) ? '_blank' : '_self';
+          }
         }
       });
     });

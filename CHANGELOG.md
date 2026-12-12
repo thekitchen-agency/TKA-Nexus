@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## 1.3.0 - 2026-12-12
+
+### Added
+- **Top-Level Target Selector:** Moved the Target (`_self` / `_blank`) dropdown out of the collapsible "Customize" panel into the main field row alongside Link Text for immediate visibility.
+- **Smart `_blank` Default:** External links (`url`, `whatsapp`, or any external URL) and Asset links now default to `_blank` (with `rel="noopener noreferrer"`) both in the CP UI and in `Link::render()` / GraphQL when no explicit target is set.
+
+### Security
+- **URI Scheme Sanitization:** Blocked dangerous URI schemes (`javascript:`, `vbscript:`, `data:`) in `CustomLink::getUrl()`, `UrlLink::getUrl()`, and `Link::render()`, and stripped control characters (`\r`, `\n`, `\0`) in `EmailLink::getUrl()`.
+- **Icon Path Traversal Protection:** Strictly validated custom icon names (`[a-zA-Z0-9_-]+`) and verified `realpath()` containment inside `@webroot/icons` in `Icons::render()`.
+- **Attribute & Target Validation:** Filtered `customAttributes` against event handlers (`on*`) and URI-overriding attributes (`href`, `formaction`, `src`, `srcdoc`) in `NexusService` and `Link::render()`, validated `target` against allowed values, and enforced `noopener noreferrer` whenever `target="_blank"` is rendered.
+- **GraphQL & Multi-Site Safety:** Prevented non-enabled elements from being exposed via `NexusLinkType` (`element` resolver), scoped relation cleanup in `NexusField::afterElementSave()` to `sourceSiteId`, and enabled SSL verification (`verify: true`) in `LinksController`.
+
 ## 1.2.0 - 2026-10-06
 
 ### Added

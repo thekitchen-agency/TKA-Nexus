@@ -18,7 +18,18 @@ class CustomLink extends BaseLinkType
         if (is_array($link->value) || $link->value === null) {
             return null;
         }
-        return (string) $link->value;
+
+        $url = trim((string) $link->value);
+        if ($url === '') {
+            return null;
+        }
+
+        $normalized = preg_replace('/[\x00-\x20]+/', '', $url);
+        if (preg_match('/^(?:javascript|vbscript|data):/i', $normalized)) {
+            return null;
+        }
+
+        return $url;
     }
 
     public function renderInputHtml(Link $link, array $context): string
